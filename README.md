@@ -37,8 +37,12 @@ Objectif annoncé avant expérimentation : F1 ≥ 0,40 et supérieur à la réf�
 │   └── projet_CI13.ipynb        # notebook exécuté (code + compte rendu intégré)
 ├── figures/                     # 3 figures d'exploration, schéma, résultats
 ├── rapport/
-│   ├── rapport.pdf              # export du compte rendu (15 pages)
-│   └── rapport.html
+│   ├── rapport.tex              # source LaTeX (gabarit de l'énoncé, rempli)
+│   ├── rapport.pdf              # compte rendu compilé (11 pages)
+│   ├── rapport.html             # export HTML du notebook
+│   ├── logo_universite_hassan1.png
+│   ├── logo_encg_settat.png
+│   └── photo_etudiant.jpg
 ├── presentation/
 │   ├── presentation.pdf         # exactement 6 diapositives
 │   └── presentation.tex         # source LaTeX
@@ -62,6 +66,9 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/projet_CI13.ipynb
 
 # Rapport PDF et diapositives (à partir du notebook exécuté) :
 python scripts/generer_livrables.py
+
+# Rapport LaTeX (gabarit de l'énoncé) :
+cd rapport && pdflatex rapport.tex && pdflatex rapport.tex
 ```
 
 Graine fixée à 42, chemins relatifs, aucune clé d'API.
@@ -69,7 +76,7 @@ Graine fixée à 42, chemins relatifs, aucune clé d'API.
 ## Livrables
 
 - [x] Notebook exécuté : `notebooks/projet_CI13.ipynb`
-- [x] Compte rendu PDF : `rapport/rapport.pdf`
+- [x] Compte rendu PDF : `rapport/rapport.pdf` + source LaTeX `rapport/rapport.tex` (gabarit de l'énoncé, rempli)
 - [x] Six diapositives : `presentation/presentation.pdf` + source `.tex`
 - [x] Figures : `figures/`
 - [x] README, dépendances, déclaration IA, fiche sujet, sources

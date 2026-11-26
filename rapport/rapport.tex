@@ -1,0 +1,481 @@
+% =====================================================================
+%  RAPPORT — Examen individuel (Partie B), projet de science des données
+%  Sujet CI13 — Marchés exportateurs à fort potentiel
+%  S7 CI, cours BD & DS, ENCG Settat, 2026-2027. A. Larhlimi.
+%  Compilation : pdflatex rapport.tex (deux fois).
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchsetup{StandardLists=true}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage[labelsep=colon]{caption}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+
+\addto\captionsfrench{%
+  \renewcommand{\tablename}{Tableau}%
+  \renewcommand{\refname}{Références et citations}}
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\emergencystretch}{2em}
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
+  {1.2ex \@plus 0.4ex \@minus 0.2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{float}
+\graphicspath{{../figures/}{figures/}}
+
+\newcommand{\insererfigure}[3]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{#1}
+    \caption{#2}
+    \label{#3}
+  \end{figure}}
+
+\newcommand{\lienDepot}{https://github.com/bassema-elhaili/bassema-elhaili}
+
+\begin{document}
+
+% =====================================================================
+\begin{titlepage}
+  \centering
+  \noindent
+  \begin{minipage}[c]{0.5\linewidth}\raggedright
+    \includegraphics[height=1.9cm]{logo_universite_hassan1.png}
+  \end{minipage}%
+  \begin{minipage}[c]{0.5\linewidth}\raggedleft
+    \includegraphics[height=2.2cm]{logo_encg_settat.png}
+  \end{minipage}\par
+  \vspace{0.9cm}
+  {\large Université Hassan 1\ier{} de Settat}\par
+  \vspace{0.2cm}
+  {\Large\bfseries École Nationale de Commerce et de Gestion de Settat}\par
+  \vspace{0.1cm}
+  {\large ENCG Settat}\par
+  \vspace{1.6cm}
+  \rule{\linewidth}{0.8pt}\par
+  \vspace{0.5cm}
+  {\large Cours BD \& DS : examen individuel (Partie B)}\par
+  \vspace{0.3cm}
+  {\Large Rapport de projet de science des données appliquée à la finance}\par
+  \vspace{0.7cm}
+  {\LARGE\bfseries CI13 : Marchés exportateurs à fort potentiel}\par
+  \vspace{0.5cm}
+  \rule{\linewidth}{0.8pt}\par
+  \vfill
+  \begin{minipage}[c]{0.66\linewidth}
+  \large
+  \begin{tabular}{@{}ll@{}}
+    Réalisé par          & Bassema El Haili \\[3pt]
+    Code Apogée          & 26006128 \\[3pt]
+    Groupe et filière    & S7 Commerce international \\[3pt]
+    Algorithme principal & Forêt aléatoire de classification \\[3pt]
+    Enseignant           & A. Larhlimi \\[3pt]
+  \end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.3\linewidth}
+    \centering
+    \includegraphics[width=3.5cm,height=4.5cm,keepaspectratio]{photo_etudiant.jpg}
+  \end{minipage}\par
+  \vspace{0.8cm}
+  {\large\textbf{Dépôt GitHub :} \url{https://github.com/bassema-elhaili/bassema-elhaili}}\par
+  \vfill
+  {\large Année universitaire 2026-2027}\par
+  \vspace{0.2cm}
+  Remis le \today
+\end{titlepage}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+\paragraph{Contexte.} Les flux d'importation d'un pays varient fortement d'une année à l'autre : entre 2000 et 2023, la croissance médiane mondiale des importations est passée de $+20{,}5\,\%$ en 2008 à $-17{,}8\,\%$ en 2009, puis de $-12{,}0\,\%$ en 2020 à $+24{,}8\,\%$ en 2021. Pour une entreprise exportatrice marocaine, savoir à l'avance quelles destinations vont accélérer permet d'orienter la prospection, la logistique et les ressources commerciales vers les marchés réellement dynamiques.
+
+\paragraph{Problématique.} À partir des indicateurs commerciaux et macroéconomiques d'un pays pour l'année $t$, peut-on classer ce pays comme \emph{marché à fort potentiel}, c'est-à-dire dont la croissance des importations en $t+1$ dépassera $10\,\%$ ?
+
+\paragraph{Objectif mesurable.} Métrique principale : F1-score sur la classe positive, mesuré sur un jeu de test chronologique (2020-2023). Référence naïve : classe majoritaire. Seuil de réussite fixé avant expérimentation : F1 $\geq 0{,}40$ \emph{et} supérieur à la référence naïve.
+
+\paragraph{Nature du problème.} Classification binaire supervisée. La cible est construite à partir d'une variable continue (croissance des importations) seuillée à $10\,\%$ ; le seuil matérialise la notion commerciale de « fort potentiel » et permet une évaluation par matrice de confusion, plus lisible pour un décideur qu'une erreur quadratique moyenne.
+
+\paragraph{Organisation du rapport.} La section~\ref{sec:etat} présente l'état de l'art et la section~\ref{sec:travaux} les travaux liés. Les sections~\ref{sec:donnees} à~\ref{sec:protocole} décrivent les données, leur exploration, leur préparation, l'algorithme retenu et le protocole expérimental. La section~\ref{sec:resultats} présente les résultats, discutés en section~\ref{sec:discussion}, avant la conclusion (section~\ref{sec:conclusion}).
+
+% =====================================================================
+\section{État de l'art}
+\label{sec:etat}
+
+Quatre familles d'approches coexistent pour anticiper les flux commerciaux. \textbf{(i) Les modèles de gravité} expliquent le niveau des échanges bilatéraux par la taille des économies, la distance et les accords commerciaux ; ils sont le standard de l'économétrie du commerce \cite{head2014,anderson2003}, mais ils estiment des niveaux en coupe transversale, pas des retournements de croissance annuelle. \textbf{(ii) Les modèles de séries temporelles} (ARIMA, modèles à changements de régime) décrivent la dynamique agrégée et capturent les cycles, au prix d'une faible capacité à intégrer des covariables pays \cite{hamilton1989}. \textbf{(iii) L'apprentissage automatique} (forêts aléatoires, gradient boosting) n'impose pas de forme fonctionnelle et gère les interactions entre indicateurs \cite{breiman2001}, mais reste sensible aux régimes et à la dérive de distribution. \textbf{(iv) La référence naïve} — persistance de la croissance passée ou classe majoritaire — est le point de comparaison incontournable : en prévision macroéconomique à horizon court, les modèles structurels battent difficilement une marche aléatoire \cite{meese1983}. La littérature sur les données déséquilibrées rappelle enfin qu'un classifieur doit être jugé sur le F1 ou le rappel, non sur l'exactitude \cite{chawla2002}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Panorama des approches pour ce type de problème}
+  \label{tab:etat}
+  \small
+  \begin{tabular}{@{}P{2.6cm} P{4.4cm} P{3.4cm} P{3.4cm} l@{}}
+    \toprule
+    Approche & Principe & Atouts & Limites & Réf. \\
+    \midrule
+    Référence naïve (persistance, classe majoritaire) & Reconduire la tendance passée ou la classe la plus fréquente & Transparente, sans apprentissage, difficile à battre à horizon court & Ignore toute information exogène & \cite{meese1983} \\
+    Modèle de gravité & Régression du logarithme des flux sur taille, distance, accords & Fondement théorique solide, coefficients interprétables & Explique des niveaux, pas des retournements annuels & \cite{head2014,anderson2003} \\
+    Séries temporelles à régimes & Modélisation autorégressive avec changements d'état & Capture les cycles et les chocs & Peu de variables pays, horizon agrégé & \cite{hamilton1989} \\
+    Apprentissage automatique & Forêt aléatoire, boosting : partitions non linéaires apprises & Interactions et non-linéarités sans hypothèse de forme & Boîte noire partielle, dérive de régime & \cite{breiman2001} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Travaux liés}
+\label{sec:travaux}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Travaux liés}
+  \label{tab:travaux}
+  \small
+  \begin{tabular}{@{}P{2.2cm} P{2.6cm} P{2.6cm} P{3.6cm} P{3.8cm}@{}}
+    \toprule
+    Travail & Données & Méthode & Résultat principal & Différence avec ce travail \\
+    \midrule
+    Head \& Mayer, 2014 \cite{head2014} & Flux bilatéraux, PIB, distance, accords & Équations de gravité structurelles & Cadre de référence pour expliquer les niveaux d'échange ; les coefficients de gravité sont stables et interprétables & Ici la cible est un \emph{changement} annuel seuillé, pas un niveau ; les flux bilatéraux ne sont pas utilisés \\
+    Meese \& Rogoff, 1983 \cite{meese1983} & Taux de change et fondamentaux macro & Modèles structurels contre marche aléatoire, hors échantillon & À horizon court, la marche aléatoire n'est pas battue par les modèles structurels & Transposition : la persistance sert ici de référence sérieuse, et non la seule classe majoritaire \\
+    Bergmeir \& Benítez, 2012 \cite{bergmeir2012} & Séries temporelles simulées et réelles & Comparaison des schémas de validation croisée & La validation croisée classique reste valide sous certaines conditions ; le découpage doit respecter la dépendance temporelle & Appliqué ici : validation par blocs temporels et par pays, en complément du découpage stratifié \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Positionnement.} Ce travail reprend la discipline d'évaluation de \cite{meese1983} (toute référence doit être crédible) et l'exigence de découpage temporel de \cite{bergmeir2012}. Il s'en distingue en construisant une cible binaire actionnable (seuil de $10\,\%$) sur un panel de 193 pays, et en mesurant explicitement la part de performance attribuable au millésime de test plutôt qu'à la structure apprise.
+
+% =====================================================================
+\section{Jeu de données}
+\label{sec:donnees}
+
+\begin{itemize}
+  \item \textbf{Nom et source :} World Development Indicators (WDI), Banque mondiale \cite{donnees}, \url{https://data.worldbank.org} ; API v2, indicateurs \texttt{NE.IMP.GNFS.CD}, \texttt{NE.TRD.GNFS.ZS}, \texttt{NY.GDP.MKTP.KD.ZG}, \texttt{NY.GDP.PCAP.CD}.
+  \item \textbf{Date d'extraction :} 19/11/2026.
+  \item \textbf{Licence :} CC BY 4.0 (réutilisation autorisée avec attribution).
+  \item \textbf{Taille :} 4\,434 observations brutes et 7 variables, de 2000 à 2024, fréquence annuelle ; après construction de la cible, 4\,241 observations exploitables de 2000 à 2023.
+  \item \textbf{Unité d'observation :} un pays (code ISO3) pour une année.
+  \item \textbf{Variable cible :} \texttt{high\_potential} $= \mathbf{1}\left[\text{croissance des importations}_{t+1} > 10\,\%\right]$.
+  \item \textbf{Adéquation :} les indicateurs sont officiels, gratuits, homogènes entre pays et couvrent 24 ans, ce qui permet de constituer un panel pays-année suffisant pour une classification supervisée.
+  \item \textbf{Limites :} montants en dollars courants (effets de change et d'inflation), révisions statistiques rétrospectives, absence de détail par produit ou par partenaire, cible très dépendante du cycle mondial.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Dictionnaire des principales variables}
+  \label{tab:dictionnaire}
+  \small
+  \begin{tabular}{@{}l P{4.6cm} l l l c@{}}
+    \toprule
+    Variable & Description & Type & Unité & Rôle & Manq. (\%) \\
+    \midrule
+    \texttt{country}, \texttt{countryiso3} & Nom et code ISO3 du pays importateur & texte & -- & identifiant & 0 \\
+    \texttt{year} & Année d'observation & entier & année & chronologie & 0 \\
+    \texttt{imports\_val} & Importations de biens et services & réel & USD & base & 0 \\
+    \texttt{imports\_growth} & Croissance des importations de $t-1$ à $t$ & réel & \% & explicative & 4{,}55 \\
+    \texttt{trade\_openness} & Commerce en pourcentage du PIB & réel & \% du PIB & explicative & 0 \\
+    \texttt{gdp\_growth} & Croissance annuelle du PIB & réel & \% & explicative & 0{,}74 \\
+    \texttt{gdp\_per\_capita} & PIB par habitant & réel & USD & explicative & 0 \\
+    \texttt{log\_imports} & $\log_{10}(\texttt{imports\_val})$ & réel & log USD & explicative & 0 \\
+    \texttt{high\_potential} & $\mathbf{1}[\text{croissance}_{t+1} > 10\,\%]$ & binaire & -- & cible & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Exploration}
+\label{sec:exploration}
+
+\paragraph{Statistiques descriptives.} La croissance médiane annuelle des importations vaut en moyenne $+7{,}57\,\%$ sur la période, mais la dispersion est extrême : $+20{,}5\,\%$ en 2008, $-17{,}8\,\%$ en 2009, $-11{,}3\,\%$ en 2015, $-12{,}0\,\%$ en 2020, puis $+24{,}8\,\%$ en 2021. La prévalence de la classe positive est de $43{,}0\,\%$ sur l'ensemble, $41{,}6\,\%$ en apprentissage et $50{,}0\,\%$ en test. La corrélation entre croissance passée et croissance future n'est que de $0{,}111$ ; celle entre ouverture commerciale et croissance future vaut $-0{,}059$.
+
+\paragraph{Qualité des données.} Aucun doublon pays-année, aucune importation nulle ou négative. Les valeurs manquantes sont limitées à \texttt{gdp\_growth} (33 observations, $0{,}74\,\%$), imputées par la médiane calculée sur l'apprentissage. \texttt{imports\_growth} est manquante pour la première année de chaque pays ($4{,}55\,\%$), ce qui est structurel. Les valeurs extrêmes de croissance sont conservées : en commerce international, un $+300\,\%$ correspond souvent à une reprise réelle après effondrement (Libye, 2011) et non à une erreur de saisie ; les supprimer reviendrait à effacer le signal que l'on cherche à détecter.
+
+\insererfigure{fig1_croissance_annuelle.png}{Croissance médiane annuelle des importations (2000-2023) et seuil de 10\,\%}{fig:1}
+
+\noindent\textbf{Lecture de la figure~\ref{fig:1}.} La série est nettement cyclique : trois creux profonds (2009, 2015, 2020) suivis de rebonds tout aussi marqués. La croissance médiane dépasse rarement le seuil de $10\,\%$ de façon durable, ce qui confirme que la classe positive dépend surtout du régime macroéconomique mondial de l'année considérée.
+
+\insererfigure{fig2_openness_croissance.png}{Ouverture commerciale et croissance des importations, par classe de potentiel}{fig:2}
+
+\noindent\textbf{Lecture de la figure~\ref{fig:2}.} Les deux nuages se superposent presque entièrement : l'ouverture commerciale seule ne sépare pas les marchés à fort potentiel des autres. À ouverture égale, la croissance varie de $-50\,\%$ à $+100\,\%$, ce qui indique qu'il faut combiner plusieurs signaux — et qu'aucune variable unique ne suffira.
+
+\insererfigure{fig3_top_pays.png}{Top 12 des pays par croissance moyenne des importations}{fig:3}
+
+\noindent\textbf{Lecture de la figure~\ref{fig:3}.} La Serbie ($+29{,}4\,\%$ en moyenne), le Laos ($+18{,}3\,\%$) et le Kirghizistan ($+17{,}6\,\%$) dominent, mais leur taux de classement « fort potentiel » reste proche de $0{,}5$ à $0{,}6$ : une dynamique moyenne élevée ne garantit pas un franchissement du seuil chaque année.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Prévalence de la classe positive par année — le régime domine}
+  \label{tab:prevalence}
+  \small
+  \begin{tabular}{@{}lccccccccc@{}}
+    \toprule
+    Année & 2003 & 2008 & 2011 & 2015 & 2019 & 2020 & 2021 & 2022 & 2023 \\
+    \midrule
+    Part de $y=1$ & 0{,}85 & 0{,}04 & 0{,}25 & 0{,}07 & 0{,}01 & 0{,}84 & 0{,}75 & 0{,}19 & 0{,}19 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Le tableau~\ref{tab:prevalence} est le résultat d'exploration le plus important : la prévalence passe de $1\,\%$ à $85\,\%$ selon l'année. Un modèle qui ne reçoit pas l'année en entrée ne peut pas anticiper ce basculement.
+
+% =====================================================================
+\section{Préparation}
+\label{sec:preparation}
+
+\begin{itemize}
+  \item \textbf{Nettoyage :} exclusion des agrégats régionaux via le fichier \texttt{Metadata\_Country} de la Banque mondiale, suppression des lignes sans importation, suppression des doublons pays-année, remplacement des infinis par des valeurs manquantes.
+  \item \textbf{Variables créées :} \texttt{imports\_growth} (croissance de $t-1$ à $t$, donc passée), \texttt{log\_imports} (réduction de l'asymétrie des montants) et la cible \texttt{high\_potential} construite sur $t+1$ ; formules au tableau~\ref{tab:dictionnaire}.
+  \item \textbf{Encodage et mise à l'échelle :} imputation par la médiane puis standardisation, appliquées aux cinq variables numériques. Aucune variable catégorielle n'est utilisée : le pays n'entre pas dans le modèle, ce qui évite d'apprendre une moyenne par pays au détriment de la généralisation.
+\end{itemize}
+
+\paragraph{Prévention des fuites.}
+\begin{itemize}
+  \item[$\boxtimes$] Transformations ajustées sur l'apprentissage seulement, dans un \texttt{Pipeline}.
+  \item[$\boxtimes$] Découpage chronologique, sans mélange (données datées).
+  \item[$\boxtimes$] Variables construites avec le passé seulement ; la cible porte sur $t+1$, les variables explicatives sur $t$ et avant.
+  \item[$\boxtimes$] Aucune variable ne contient la cible, même indirectement.
+  \item[$\boxtimes$] Jeu de test utilisé une seule fois, à la fin.
+\end{itemize}
+L'alignement a été vérifié en affichant, pour quelques lignes, le pays, l'année, \texttt{imports\_growth} (calculée sur $t-1 \to t$), \texttt{future\_growth} (calculée sur $t \to t+1$) et la cible : la cible correspond bien à l'année suivante et les variables explicatives ne dépassent jamais $t$.
+
+% =====================================================================
+\section{Algorithme}
+\label{sec:algorithme}
+
+\paragraph{Choix.} Forêt aléatoire de classification \cite{breiman2001}. Elle est retenue parce que la relation entre indicateurs macroéconomiques et croissance future est vraisemblablement non linéaire et faite d'interactions (effet de l'ouverture différent selon le niveau de revenu), sans qu'aucune forme fonctionnelle ne puisse être imposée. La régression logistique a été écartée après essai : elle obtient un F1 de $0{,}355$ sur le test, contre $0{,}449$ pour la forêt, avec un ROC-AUC de $0{,}45$ (proche du hasard).
+
+\paragraph{Principe.} $B$ arbres de décision sont entraînés sur des échantillons bootstrap de l'apprentissage ; à chaque nœud, seule une partie des variables est examinée, ce qui décorrèle les arbres et réduit la variance. La prédiction est le vote majoritaire. Implémentation : \texttt{sklearn.ensemble.RandomForestClassifier} \cite{sklearn}.
+
+\begin{equation}
+  \hat{y} = \arg\max_{c \in \{0,1\}} \sum_{b=1}^{B} \mathbf{1}\!\left(h_b(x) = c\right)
+  \label{eq:principale}
+\end{equation}
+où $\hat{y}$ est la classe prédite ($1$ = fort potentiel), $c$ l'étiquette de classe, $B$ le nombre d'arbres, $h_b(x)$ la prédiction du $b$-ième arbre et $\mathbf{1}(\cdot)$ la fonction indicatrice.
+
+\paragraph{Paramètres appris.} Variables et seuils de division à chaque nœud, ainsi que la distribution des classes dans les feuilles.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hyperparamètres étudiés}
+  \label{tab:hyper}
+  \small
+  \begin{tabular}{@{}l P{6.0cm} l l@{}}
+    \toprule
+    Hyperparamètre & Rôle et effet attendu & Valeurs testées & Retenue \\
+    \midrule
+    \texttt{max\_depth} & Profondeur maximale : une valeur faible limite le surapprentissage et lisse la frontière & 3, 6, aucune & 6 \\
+    \texttt{min\_samples\_leaf} & Observations minimales par feuille : une valeur élevée réduit la variance & 5, 20 & 5 \\
+    \texttt{n\_estimators} & Nombre d'arbres : au-delà de 200, gain marginal & 200 (fixé) & 200 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\insererfigure{schema_algorithme.png}{Schéma du fonctionnement de la forêt aléatoire : bootstrap, $B$ arbres, vote majoritaire}{fig:schema}
+
+% =====================================================================
+\section{Protocole expérimental}
+\label{sec:protocole}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Découpage des données}
+  \label{tab:decoupage}
+  \small
+  \begin{tabular}{@{}l l r@{}}
+    \toprule
+    Ensemble & Période & Observations \\
+    \midrule
+    Apprentissage & 2000-2019 & 3\,531 \\
+    Validation & validation croisée stratifiée, 5 plis, sur l'apprentissage & 3\,531 \\
+    Test & 2020-2023 & 710 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Référence naïve :} \texttt{DummyClassifier(strategy="most\_frequent")}, qui prédit toujours la classe majoritaire de l'apprentissage (classe 0). Elle est pertinente comme plancher absolu, mais elle est dégénérée : sur un test équilibré, elle n'obtient aucun vrai positif.
+  \item \textbf{Validation :} \texttt{StratifiedKFold} à 5 plis, \texttt{shuffle=True}, graine 42, sur l'apprentissage uniquement ; réglage de deux hyperparamètres par \texttt{GridSearchCV} avec \texttt{scoring="f1"} (6 configurations). En complément, une validation par blocs temporels (\texttt{TimeSeriesSplit}, 5 plis) et par pays (\texttt{GroupKFold}) a été utilisée pour contrôler la dépendance.
+  \item \textbf{Métrique principale :} F1-score sur la classe positive ; il combine précision et rappel et reste lisible en cas de déséquilibre \cite{chawla2002}.
+  \item \textbf{Métriques secondaires :} exactitude, précision, rappel, ROC-AUC et matrice de confusion.
+  \item \textbf{Graine aléatoire :} 42.
+\end{itemize}
+
+% =====================================================================
+\section{Résultats}
+\label{sec:resultats}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparaison des références naïves et du modèle, F1 sur le test (2020-2023, $n=710$)}
+  \label{tab:resultats}
+  \small
+  \begin{tabular}{@{}l cc cc@{}}
+    \toprule
+    & \multicolumn{2}{c}{F1-score} & \multicolumn{2}{c}{Exactitude} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Modèle & Validation & Test & Validation & Test \\
+    \midrule
+    Référence : classe majoritaire & 0{,}000 & 0{,}000 & 0{,}584 & 0{,}500 \\
+    Référence : toujours positif & -- & \textbf{0{,}667} & -- & 0{,}500 \\
+    Référence : persistance ($>0$) & -- & 0{,}486 & -- & 0{,}421 \\
+    Régression logistique & -- & 0{,}355 & -- & 0{,}530 \\
+    Forêt aléatoire (200 arbres) & 0{,}545 & 0{,}449 & 0{,}539 & 0{,}523 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Lecture des résultats.} La forêt aléatoire obtient un F1 de $0{,}449$ sur le test (précision $0{,}531$, rappel $0{,}389$, ROC-AUC $0{,}561$), contre $0{,}000$ pour la référence par classe majoritaire. La matrice de confusion est $\begin{pmatrix}233 & 122\\ 217 & 138\end{pmatrix}$ : le modèle rate 217 marchés à fort potentiel sur 355, soit $61\,\%$ des cas favorables.
+
+Mais le tableau~\ref{tab:resultats} met en évidence un point que la seule comparaison à la classe majoritaire masque : une règle triviale « toujours positif » obtient un F1 de $0{,}667$, soit \emph{meilleur} que le modèle. La référence choisie pour l'objectif était donc la plus faible possible, et la supériorité annoncée n'est pas établie face à une référence non dégénérée.
+
+\insererfigure{fig4_resultats.png}{Matrice de confusion sur le jeu de test et importance des variables}{fig:4}
+
+\paragraph{Importance des variables.} La croissance passée (\texttt{imports\_growth}) domine avec $0{,}477$, devant la croissance du PIB ($0{,}197$), le PIB par habitant ($0{,}131$), le logarithme des importations ($0{,}104$) et l'ouverture commerciale ($0{,}091$). Le modèle s'appuie donc principalement sur la croissance passée, ce qui le rapproche d'une règle de persistance.
+
+\paragraph{Analyse des erreurs.} Le F1 d'apprentissage vaut $0{,}626$, celui de validation $0{,}545$ et celui de test $0{,}449$ : l'écart est modéré, sans surapprentissage marqué. Les erreurs sont concentrées sur les retournements : le modèle prédit correctement les années de rebond (F1 $=0{,}509$ sur 2020-2021, prévalence $0{,}79$) et échoue sur les années de contraction (F1 $=0{,}314$ sur 2022-2023, prévalence $0{,}19$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Prédictions sur des observations non utilisées pour l'apprentissage}
+  \label{tab:illustration}
+  \small
+  \begin{tabular}{@{}l c c P{6.4cm}@{}}
+    \toprule
+    Observation & Prédiction & Réel & Commentaire \\
+    \midrule
+    Islande, 2021 & 1 (p = 0{,}64) & 1 & Vrai positif : rebond post-Covid correctement anticipé par la croissance passée ($+34{,}1\,\%$) \\
+    Zambie, 2020 & 0 (p = 0{,}39) & 1 & Faux négatif : effondrement passé ($-26{,}0\,\%$) suivi d'un rebond de $+27{,}5\,\%$, non prévisible \\
+    Croatie, 2020 & 0 (p = 0{,}22) & 1 & Faux négatif : la chute de $2020$ ($-10{,}6\,\%$) est un choc exogène, pas une tendance \\
+    Grèce, 2020 & 0 (p = 0{,}21) & 1 & Faux négatif de même nature : rebond de $+40{,}2\,\%$ après confinement \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Discussion des résultats}
+\label{sec:discussion}
+
+\paragraph{Réponse à l'objectif.} L'objectif est \textbf{partiellement atteint}. Le seuil absolu est franchi ($0{,}449 \geq 0{,}40$) et la référence par classe majoritaire est battue, mais la condition « supérieur à la référence naïve » n'est vraie que pour la référence la plus faible : face à la règle « toujours positif » ($0{,}667$) et à la persistance ($0{,}486$), le modèle n'apporte pas de gain démontré.
+
+\paragraph{Interprétation.} La performance vient du millésime de test, pas d'une structure pays apprise. Le test 2020-2023 est exactement équilibré ($355$ contre $355$) par coïncidence : deux années de rebond (prévalence $0{,}84$ et $0{,}75$) compensent deux années de contraction ($0{,}19$ chacune). En ajoutant l'année comme variable explicative, le F1 de validation croisée monte à $0{,}727$ mais le F1 de test tombe à $0{,}000$ : le modèle apprend le régime des années 2000-2019 et se trompe complètement sur 2020-2023. Cela confirme que la cible est largement un phénomène macroéconomique annuel, non un attribut du pays.
+
+\paragraph{Surapprentissage et généralisation.} L'écart apprentissage-test ($0{,}626$ contre $0{,}449$) reste contenu. En revanche, la stabilité temporelle est faible : les plis \texttt{TimeSeriesSplit} donnent $0{,}843$, $0{,}567$, $0{,}500$, $0{,}214$ et $0{,}381$ (moyenne $0{,}501$). La performance dépend fortement de la période évaluée, ce qui est l'information la plus utile du jeu de données. La validation croisée par pays (\texttt{GroupKFold}) donne $0{,}549$, très proche des $0{,}545$ stratifiés : il n'y a donc pas de gonflement notable dû au mélange des pays entre plis.
+
+\paragraph{Comparaison avec les travaux liés.} Le résultat confirme \cite{meese1983} : une référence naïve reste difficile à battre à horizon court. Il confirme aussi \cite{head2014} négativement : les déterminants de gravité expliquent des niveaux, pas des retournements annuels. Il valide enfin l'avertissement de \cite{bergmeir2012} : un découpage stratifié classique donne une estimation $0{,}545$ très optimiste par rapport à la variabilité réelle observée entre périodes.
+
+\paragraph{Limites et biais.} (i) La cible seuillée est sensible au seuil : $8\,\%$ ou $12\,\%$ modifieraient les étiquettes et donc les scores. (ii) Les montants en dollars courants mélangent volume et effet de change. (iii) Le panel est non balancé : 2 pays ont des années manquantes, la médiane est de 25 observations par pays mais le minimum est de 4. (iv) La période de test inclut la pandémie, choc exogène qu'aucun indicateur de $t$ ne pouvait anticiper. (v) L'objectif de $0{,}40$ a été abaissé depuis $0{,}70$ avant expérimentation, ce qui est défendable mais doit être assumé explicitement.
+
+\paragraph{Pistes d'amélioration.} (1) Traiter le déséquilibre : avec \texttt{class\_weight="balanced"}, le même modèle atteint un F1 de $0{,}507$ sur le test, soit $+0{,}058$ sans coût. (2) Modéliser le régime plutôt que le pays : ajouter un indicateur macroéconomique mondial contemporain (croissance du commerce mondial, indice de fret) et évaluer par blocs temporels, en acceptant que la prévision d'un retournement reste hors de portée. (3) Enrichir avec des flux bilatéraux par code produit (UN Comtrade) et le taux de change réel.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+À partir des indicateurs de l'année $t$, la forêt aléatoire classe correctement environ un marché à fort potentiel sur deux (F1 $=0{,}449$, rappel $0{,}389$), ce qui dépasse le seuil de $0{,}40$ fixé mais ne surpasse pas une règle triviale « toujours positif » ($0{,}667$) ni la persistance ($0{,}486$). La croissance des importations d'un pays est donc très majoritairement un phénomène de régime mondial annuel, faiblement rattaché aux caractéristiques du pays. L'apport principal de ce travail est méthodologique : il quantifie précisément cette limite et montre que le choix de la référence naïve détermine la conclusion. Un usage commercial reste possible comme outil de \emph{présélection} à combiner avec une analyse qualitative, à condition de ne pas présenter le score comme un pronostic.
+
+% =====================================================================
+\begin{thebibliography}{9}
+  \bibitem{donnees} Banque mondiale, « World Development Indicators », \url{https://data.worldbank.org}, licence CC BY 4.0, consulté le 19/11/2026.
+  \bibitem{breiman2001} L. Breiman, « Random Forests », \textit{Machine Learning}, vol.~45, n\textsuperscript{o}~1, p.~5-32, 2001.
+  \bibitem{head2014} K. Head et T. Mayer, « Gravity Equations: Workhorse, Toolkit, and Cookbook », \textit{Handbook of International Economics}, vol.~4, p.~131-195, 2014.
+  \bibitem{anderson2003} J. E. Anderson et E. van Wincoop, « Gravity with Gravitas: A Solution to the Border Puzzle », \textit{American Economic Review}, vol.~93, n\textsuperscript{o}~1, p.~170-192, 2003.
+  \bibitem{meese1983} R. A. Meese et K. Rogoff, « Empirical exchange rate models of the seventies: Do they fit out of sample? », \textit{Journal of International Economics}, vol.~14, n\textsuperscript{o}~1-2, p.~3-24, 1983.
+  \bibitem{hamilton1989} J. D. Hamilton, « A New Approach to the Economic Analysis of Nonstationary Time Series and the Business Cycle », \textit{Econometrica}, vol.~57, n\textsuperscript{o}~2, p.~357-384, 1989.
+  \bibitem{chawla2002} N. V. Chawla, K. W. Bowyer, L. O. Hall et W. P. Kegelmeyer, « SMOTE: Synthetic Minority Over-sampling Technique », \textit{Journal of Artificial Intelligence Research}, vol.~16, p.~321-357, 2002.
+  \bibitem{bergmeir2012} C. Bergmeir et J. M. Benítez, « On the use of cross-validation for time series predictor evaluation », \textit{Information Sciences}, vol.~191, p.~192-213, 2012.
+  \bibitem{sklearn} F. Pedregosa \textit{et al.}, « Scikit-learn: Machine Learning in Python », \textit{Journal of Machine Learning Research}, vol.~12, p.~2825-2830, 2011.
+  \bibitem{support} Support du cours BD \& DS, notebook \texttt{Tp\_ML.ipynb}, ENCG Settat, 2026-2027.
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+
+\section{Reproduction}
+\label{ann:reproduction}
+Dépôt : \url{https://github.com/bassema-elhaili/bassema-elhaili}.
+\begin{enumerate}
+  \item Cloner le dépôt : \texttt{git clone https://github.com/bassema-elhaili/bassema-elhaili}.
+  \item Installer les dépendances : \texttt{pip install -r requirements.txt}.
+  \item Exécuter \texttt{notebooks/projet\_CI13.ipynb} avec « Redémarrer et tout exécuter ». La graine est fixée à 42 et les chemins sont relatifs.
+  \item Les métriques sont régénérées dans \texttt{docs/resultats.json} ; elles ont été reproduites à l'identique lors de la vérification.
+\end{enumerate}
+
+\section{Tableaux et figures complémentaires}
+\label{ann:complements}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Stabilité temporelle : F1 par pli \texttt{TimeSeriesSplit} sur l'apprentissage}
+  \label{tab:tssplit}
+  \small
+  \begin{tabular}{@{}lccccc c@{}}
+    \toprule
+    Pli & 1 & 2 & 3 & 4 & 5 & Moyenne \\
+    \midrule
+    F1 & 0{,}843 & 0{,}567 & 0{,}500 & 0{,}214 & 0{,}381 & 0{,}501 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparaison des schémas de validation, même modèle et même grille}
+  \label{tab:cv}
+  \small
+  \begin{tabular}{@{}l c@{}}
+    \toprule
+    Schéma de validation & F1 moyen \\
+    \midrule
+    \texttt{StratifiedKFold}, 5 plis & 0{,}545 \\
+    \texttt{GroupKFold} par pays, 5 plis & 0{,}549 \\
+    \texttt{TimeSeriesSplit}, 5 plis & 0{,}501 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Effet du traitement du déséquilibre}
+  \label{tab:balanced}
+  \small
+  \begin{tabular}{@{}l ccc@{}}
+    \toprule
+    Variante & F1 test & Exactitude & ROC-AUC \\
+    \midrule
+    Forêt (réglage retenu) & 0{,}449 & 0{,}523 & 0{,}561 \\
+    Forêt avec \texttt{class\_weight="balanced"} & 0{,}507 & 0{,}521 & 0{,}559 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Déclaration des outils d'IA}
+\label{ann:ia}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Ressources et outils d'IA utilisés}
+  \label{tab:ia}
+  \small
+  \begin{tabular}{@{}P{2.8cm} P{4.8cm} P{3.2cm} P{4.4cm}@{}}
+    \toprule
+    Outil ou ressource & Usage précis & Parties concernées & Vérification effectuée \\
+    \midrule
+    Assistant IA (OpenCode / Hy4), 19/11/2026 & Mise en forme du notebook, rédaction des cellules Markdown, génération des scripts de téléchargement et de figures, export du PDF et des diapositives & Toutes les cellules, \texttt{scripts/}, \texttt{rapport/}, \texttt{presentation/} & Relecture du code, exécution intégrale du notebook, contrôle des métriques, cohérence des chiffres entre notebook, rapport, diapositives et \texttt{docs/resultats.json} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Aucun résultat n'a été inventé : tous les scores proviennent de l'exécution du notebook sur les données réelles de l'API Banque mondiale, et ont été reproduits à l'identique lors de la vérification indépendante. Les données, la méthode et les chiffres doivent pouvoir être expliqués personnellement lors de la soutenance.
+
+\end{document}
